@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini API Key Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .input-group {
+            margin: 20px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .loading {
+            text-align: center;
+            display: none;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .test-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .note {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔑 Gemini API Key Tester</h1>
+        
+        <div class="note">
+            <strong>📌 Note:</strong> This tester helps you verify your Gemini API key is working correctly.
+            Get your free API key from: <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a>
+        </div>
+
+        <div class="input-group">
+            <label for="apiKey">Gemini API Key:</label>
+            <input type="text" id="apiKey" placeholder="AIzaSy...">
+            <small style="color: #666;">Key should start with "AIza" and be about 39 characters</small>
+        </div>
+
+        <div class="input-group">
+            <label for="testText">Test Question (Text):</label>
+            <input type="text" id="testText" value="What is 2 + 2?" placeholder="Enter a test question">
+        </div>
+
+        <div class="test-buttons">
+            <button onclick="testTextAPI()">Test Text API</button>
+            <button onclick="testAPIKeyFormat()">Validate Key Format</button>
+            <button onclick="checkQuota()">Check API Status</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Testing API...</p>
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = message;
+            resultDiv.style.display = 'block';
+        }
+
+        function testAPIKeyFormat() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            
+            if (!apiKey) {
+                showResult('❌ Please enter an API key', 'error');
+                return;
+            }
+
+            let checks = [];
+            
+            // Check if starts with AIza
+            if (apiKey.startsWith('AIza')) {
+                checks.push('✅ Starts with "AIza"');
+            } else {
+                checks.push('❌ Should start with "AIza"');
+            }
+
+            // Check length (typical Gemini key is 39 chars)
+            if (apiKey.length === 39) {
+                checks.push('✅ Correct length (39 characters)');
+            } else {
+                checks.push(`⚠️ Length is ${apiKey.length} (expected ~39)`);
+            }
+
+            // Check for spaces
+            if (apiKey.indexOf(' ') === -1) {
+                checks.push('✅ No spaces found');
+            } else {
+                checks.push('❌ Contains spaces (remove them!)');
+            }
+
+            // Check for special characters
+            if (/^[A-Za-z0-9_-]+$/.test(apiKey)) {
+                checks.push('✅ Valid characters only');
+            } else {
+                checks.push('⚠️ Contains unusual characters');
+            }
+
+            const isValid = apiKey.startsWith('AIza') && apiKey.length >= 35 && apiKey.indexOf(' ') === -1;
+
+            let message = '<h3>API Key Format Check:</h3><ul>';
+            checks.forEach(check => {
+                message += `<li>${check}</li>`;
+            });
+            message += '</ul>';
+
+            if (isValid) {
+                message += '<p><strong>Format looks good! Now test the actual API.</strong></p>';
+                showResult(message, 'success');
+            } else {
+                message += '<p><strong>Format issues detected. Please fix and try again.</strong></p>';
+                showResult(message, 'error');
+            }
+        }
+
+        async function testTextAPI() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const testText = document.getElementById('testText').value.trim();
+
+            if (!apiKey) {
+                showResult('❌ Please enter your Gemini API key', 'error');
+                return;
+            }
+
+            if (!testText) {
+                showResult('❌ Please enter a test question', 'error');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${apiKey}`;
+
+                const requestBody = {
+                    contents: [{
+                        parts: [{
+                            text: testText
+                        }]
+                    }]
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                hideLoading();
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    const errorMessage = errorData.error?.message || 'Unknown error';
+                    
+                    let detailedError = `<h3>❌ API Request Failed</h3>`;
+                    detailedError += `<p><strong>Status:</strong> ${response.status}</p>`;
+                    detailedError += `<p><strong>Error:</strong> ${errorMessage}</p>`;
+                    
+                    if (response.status === 400) {
+                        detailedError += `<h4>Common Fixes:</h4><ul>`;
+                        detailedError += `<li>Check if API key is correct (should start with "AIza")</li>`;
+                        detailedError += `<li>Make sure there are no extra spaces</li>`;
+                        detailedError += `<li>Verify the API key hasn't been revoked</li>`;
+                        detailedError += `</ul>`;
+                    } else if (response.status === 403) {
+                        detailedError += `<h4>Possible Causes:</h4><ul>`;
+                        detailedError += `<li>API not enabled in Google Cloud Console</li>`;
+                        detailedError += `<li>API key has restrictions</li>`;
+                        detailedError += `<li>Project is suspended</li>`;
+                        detailedError += `</ul>`;
+                        detailedError += `<p>👉 Visit <a href="https://console.cloud.google.com/apis/library/generativelanguage.googleapis.com" target="_blank">Google Cloud Console</a> to enable the API</p>`;
+                    } else if (response.status === 429) {
+                        detailedError += `<p>You've exceeded your quota. Free tier allows 1,500 requests per day.</p>`;
+                        detailedError += `<p>👉 Check usage at <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></p>`;
+                    }
+                    
+                    detailedError += `<h4>Raw Error Response:</h4><pre>${JSON.stringify(errorData, null, 2)}</pre>`;
+                    
+                    showResult(detailedError, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (!data.candidates || !data.candidates[0]) {
+                    showResult('❌ No response generated. Please try again.', 'error');
+                    return;
+                }
+
+                const answer = data.candidates[0].content.parts[0].text;
+
+                let successMessage = `<h3>✅ API Test Successful!</h3>`;
+                successMessage += `<p><strong>Question:</strong> ${testText}</p>`;
+                successMessage += `<p><strong>Answer:</strong> ${answer}</p>`;
+                successMessage += `<hr>`;
+                successMessage += `<p><strong>🎉 Your API key is working correctly!</strong></p>`;
+                successMessage += `<p>You can now use it in the Chrome extension.</p>`;
+                
+                showResult(successMessage, 'success');
+
+            } catch (error) {
+                hideLoading();
+                let errorMessage = `<h3>❌ Network Error</h3>`;
+                errorMessage += `<p><strong>Error:</strong> ${error.message}</p>`;
+                errorMessage += `<h4>Possible Causes:</h4><ul>`;
+                errorMessage += `<li>No internet connection</li>`;
+                errorMessage += `<li>Firewall blocking the request</li>`;
+                errorMessage += `<li>CORS issue (try opening this file via a web server)</li>`;
+                errorMessage += `</ul>`;
+                showResult(errorMessage, 'error');
+            }
+        }
+
+        async function checkQuota() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+
+            if (!apiKey) {
+                showResult('❌ Please enter your Gemini API key', 'error');
+                return;
+            }
+
+            let message = `<h3>📊 API Information</h3>`;
+            message += `<p><strong>Free Tier Limits:</strong></p>`;
+            message += `<ul>`;
+            message += `<li>15 requests per minute</li>`;
+            message += `<li>1,500 requests per day</li>`;
+            message += `<li>1,000,000 requests per month</li>`;
+            message += `</ul>`;
+            message += `<p><strong>Models Available (Free):</strong></p>`;
+            message += `<ul>`;
+            message += `<li>✅ gemini-1.5-flash (Fast, supports text + images)</li>`;
+            message += `<li>✅ gemini-1.5-pro (More powerful, supports text + images)</li>`;
+            message += `</ul>`;
+            message += `<p>👉 Check your actual usage at <a href="https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas" target="_blank">Google Cloud Console - Quotas</a></p>`;
+            message += `<hr>`;
+            message += `<p><strong>To verify your key works, click "Test Text API" above.</strong></p>`;
+
+            showResult(message, 'info');
+        }
+    </script>
+</body>
+</html>

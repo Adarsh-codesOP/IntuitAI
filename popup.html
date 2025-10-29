@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Answer Helper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Quiz Answer Helper</h1>
+      <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+    </header>
+
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="settings-panel hidden">
+      <div class="settings-content">
+        <h3>API Settings</h3>
+        <label for="apiKey">Gemini API Key:</label>
+        <input type="password" id="apiKey" placeholder="AIza...">
+        <button id="saveSettings">Save</button>
+        <button id="closeSettings">Close</button>
+        <p class="settings-note">Your API key is stored locally and never shared.</p>
+        <p class="settings-note">Get your key from: <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></p>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="tabs">
+        <button class="tab active" data-tab="text">Text Input</button>
+        <button class="tab" data-tab="image">Image Input</button>
+        <button class="tab" data-tab="screenshot">Screenshot</button>
+        <button class="tab" data-tab="history">History</button>
+      </div>
+
+      <!-- Text Input Tab -->
+      <div id="textTab" class="tab-content active">
+        <textarea 
+          id="questionText" 
+          placeholder="Paste your question here..."
+          rows="6"
+        ></textarea>
+        <button id="analyzeText" class="primary-btn">Get Answer</button>
+      </div>
+
+      <!-- Image Input Tab -->
+      <div id="imageTab" class="tab-content">
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-zone-content">
+            <span class="upload-icon">📸</span>
+            <p>Drag & drop an image here</p>
+            <p class="or-text">or</p>
+            <button id="selectImageBtn" class="secondary-btn">Choose File</button>
+            <input type="file" id="imageInput" accept="image/*" hidden>
+          </div>
+          <div id="imagePreview" class="image-preview hidden">
+            <img id="previewImg" src="" alt="Preview">
+            <button id="removeImage" class="remove-btn">✕</button>
+          </div>
+        </div>
+        <button id="analyzeImage" class="primary-btn" disabled>Get Answer</button>
+      </div>
+
+      <!-- Screenshot Tab -->
+      <div id="screenshotTab" class="tab-content">
+        <div class="screenshot-section">
+          <p class="instruction-text">📷 Capture a screenshot of the current tab</p>
+          <button id="captureScreenshot" class="primary-btn">Take Screenshot</button>
+          <div id="screenshotPreview" class="image-preview hidden" style="margin-top: 15px;">
+            <img id="screenshotImg" src="" alt="Screenshot">
+            <button id="removeScreenshot" class="remove-btn">✕</button>
+          </div>
+        </div>
+        <button id="analyzeScreenshot" class="primary-btn" disabled style="margin-top: 15px;">Get Answer</button>
+      </div>
+
+      <!-- History Tab -->
+      <div id="historyTab" class="tab-content">
+        <div class="history-controls">
+          <h3>Saved Screenshots</h3>
+          <button id="clearHistory" class="secondary-btn">Clear All</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="empty-message">No screenshots saved yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="results-section hidden">
+      <div class="results-header">
+        <h3>Answer:</h3>
+        <button id="copyAnswer" class="icon-btn" title="Copy answer">📋</button>
+      </div>
+      <div id="answerText" class="answer-text"></div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p>Analyzing question...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div id="errorMessage" class="error-message hidden"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
