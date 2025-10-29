@@ -52,6 +52,7 @@ const clearHistoryBtn = document.getElementById('clearHistory');
 let currentImage = null;
 let currentPasteImage = null;
 let selectedDetectedImage = null;
+let answerCache = {}; // Cache for answers to avoid duplicate API calls
 
 // Open in new window functionality
 if (openWindowBtn) {
@@ -333,6 +334,15 @@ if (autoSolveBtn) {
 
 // Helper function to analyze question without showing UI
 async function analyzeQuestionSilent(text = null, image = null) {
+  // Create cache key
+  const cacheKey = JSON.stringify({ text, imageHash: image ? image.substring(0, 100) : null });
+  
+  // Check cache first
+  if (answerCache[cacheKey]) {
+    console.log('Using cached answer for:', text?.substring(0, 50));
+    return answerCache[cacheKey];
+  }
+  
   const storage = await chrome.storage.local.get(['apiKey']);
   if (!storage.apiKey) {
     throw new Error('API key not configured');
@@ -370,6 +380,8 @@ async function analyzeQuestionSilent(text = null, image = null) {
   
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${storage.apiKey}`;
   
+  console.log('API Request for:', text?.substring(0, 50));
+  
   const response = await fetch(apiUrl, {
     method: 'POST',
     headers: {
@@ -389,7 +401,12 @@ async function analyzeQuestionSilent(text = null, image = null) {
     throw new Error('No response generated');
   }
   
-  return data.candidates[0].content.parts[0].text.trim();
+  const answer = data.candidates[0].content.parts[0].text.trim();
+  
+  // Cache the answer
+  answerCache[cacheKey] = answer;
+  
+  return answer;
 }
 
 // Display auto-solve results
@@ -402,67 +419,101 @@ function displayAutoSolveResults(answers) {
     const actionBar = document.createElement('div');
     actionBar.className = 'answer-action-bar';
     actionBar.innerHTML = `
-      <button id="answerSelectedBtn" class="primary-btn">⚡ Answer Selected Questions</button>
-      <span id="selectedCount" class="selected-count">${answers.filter(a => a.selected).length} selected</span>
+      <div class="action-bar-left">
+        <button id="answerSelectedBtn" class="primary-btn">⚡ Answer Selected Questions</button>
+        <span id="selectedCount" class="selected-count">${answers.filter(a => a.selected).length} selected</span>
+      </div>
+      <button id="selectAllBtn" class="secondary-btn">☑️ Select All</button>
     `;
     answersList.appendChild(actionBar);
     
     // Answer selected button
     setTimeout(() => {
       document.getElementById('answerSelectedBtn')?.addEventListener('click', answerSelectedQuestions);
+      document.getElementById('selectAllBtn')?.addEventListener('click', () => {
+        const checkboxes = document.querySelectorAll('.question-checkbox');
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+        updateSelectedCount();
+        document.getElementById('selectAllBtn').textContent = allChecked ? '☑️ Select All' : '☐ Deselect All';
+      });
     }, 100);
   }
   
   answers.forEach((item) => {
     const answerItem = document.createElement('div');
-    answerItem.className = 'answer-item' + (item.answer ? '' : ' unanswered');
+    answerItem.className = 'answer-item' + (item.answer ? ' answered' : ' unanswered');
+    answerItem.dataset.index = item.index;
     
-    const checkbox = item.answer === null ? `
-      <input type="checkbox" class="question-checkbox" data-index="${item.index}" ${item.selected ? 'checked' : ''}>
-    ` : '';
-    
-    const answerDisplay = item.answer ? `
-      <div class="answer-text">${item.answer}</div>
-      <button class="answer-item-copy" data-answer="${item.answer.replace(/"/g, '&quot;')}">Copy</button>
-    ` : `
-      <div class="answer-pending">Click "Answer Selected" to get answer</div>
-    `;
-    
-    answerItem.innerHTML = `
-      <div class="answer-item-header">
-        ${checkbox}
-        <span class="answer-item-number">Q${item.index}</span>
-        ${item.answer ? answerDisplay.split('\n')[1] : ''}
-      </div>
-      <div class="answer-question">${item.question}</div>
-      ${item.answer ? answerDisplay.split('\n')[0] : answerDisplay}
-    `;
-    
-    // Checkbox change handler
-    if (!item.answer) {
+    if (item.answer === null) {
+      // Unanswered question card
+      answerItem.innerHTML = `
+        <div class="answer-item-header">
+          <div class="header-left">
+            <input type="checkbox" class="question-checkbox" data-index="${item.index}" ${item.selected ? 'checked' : ''}>
+            <span class="answer-item-number">Q${item.index}</span>
+          </div>
+        </div>
+        <div class="answer-question">${escapeHtml(item.question)}</div>
+        <div class="answer-pending">
+          <span class="pending-icon">⏳</span>
+          <span>Select and click "Answer Selected" to get answer</span>
+        </div>
+      `;
+      
+      // Checkbox change handler
       const cb = answerItem.querySelector('.question-checkbox');
       if (cb) {
         cb.addEventListener('change', updateSelectedCount);
       }
-    }
-    
-    // Copy individual answer
-    const copyBtn = answerItem.querySelector('.answer-item-copy');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', (e) => {
-        const answer = e.target.dataset.answer;
-        navigator.clipboard.writeText(answer).then(() => {
-          const originalText = e.target.textContent;
-          e.target.textContent = '✓ Copied';
-          setTimeout(() => {
-            e.target.textContent = originalText;
-          }, 1500);
+    } else {
+      // Answered question card
+      answerItem.innerHTML = `
+        <div class="answer-item-header">
+          <div class="header-left">
+            <span class="answer-item-number answered-badge">Q${item.index}</span>
+            <span class="answer-status">✅ Answered</span>
+          </div>
+          <button class="answer-item-copy" data-answer="${escapeHtml(item.answer)}" title="Copy answer">
+            <span class="copy-icon">📋</span> Copy
+          </button>
+        </div>
+        <div class="answer-question">${escapeHtml(item.question)}</div>
+        <div class="answer-text">
+          <div class="answer-label">Answer:</div>
+          <div class="answer-value">${escapeHtml(item.answer)}</div>
+        </div>
+      `;
+      
+      // Copy individual answer
+      const copyBtn = answerItem.querySelector('.answer-item-copy');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', (e) => {
+          const answer = e.target.closest('button').dataset.answer;
+          navigator.clipboard.writeText(answer).then(() => {
+            const icon = e.target.closest('button').querySelector('.copy-icon');
+            const originalText = e.target.closest('button').innerHTML;
+            e.target.closest('button').innerHTML = '<span class="copy-icon">✓</span> Copied!';
+            setTimeout(() => {
+              e.target.closest('button').innerHTML = originalText;
+            }, 1500);
+          });
         });
-      });
+      }
+      
+      // Save to history
+      saveQuestionToHistory(item.question, item.answer, item.imageUrl);
     }
     
     answersList.appendChild(answerItem);
   });
+}
+
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
 }
 
 // Update selected count
@@ -485,15 +536,18 @@ async function answerSelectedQuestions() {
   const selectedIndices = Array.from(checkboxes).map(cb => parseInt(cb.dataset.index));
   const selectedQuestions = window.currentQuestions.filter(q => selectedIndices.includes(q.index));
   
-  console.log('Answering selected questions:', selectedQuestions.length);
+  console.log('Answering ONLY selected questions:', selectedQuestions.length);
+  console.log('Selected indices:', selectedIndices);
+  console.log('API calls will be made ONLY for these questions');
   
   // Show progress
   autosolveProgress.classList.remove('hidden');
-  progressText.textContent = `Answering ${selectedQuestions.length} selected questions...`;
+  progressText.textContent = `Answering ${selectedQuestions.length} selected question${selectedQuestions.length > 1 ? 's' : ''}...`;
   progressCount.textContent = `0/${selectedQuestions.length}`;
   progressFill.style.width = '0%';
   
   const answers = [];
+  let apiCallCount = 0;
   
   for (let i = 0; i < selectedQuestions.length; i++) {
     const q = selectedQuestions[i];
@@ -502,6 +556,8 @@ async function answerSelectedQuestions() {
     
     try {
       let answer;
+      apiCallCount++; // Count API calls
+      console.log(`API Call #${apiCallCount} for Q${q.index}: ${q.text.substring(0, 50)}...`);
       
       if (q.imageUrl) {
         // Question has image - fetch and analyze
@@ -530,7 +586,8 @@ async function answerSelectedQuestions() {
       answers.push({
         question: q.text,
         answer: answer,
-        index: q.index
+        index: q.index,
+        imageUrl: q.imageUrl
       });
       
     } catch (error) {
@@ -538,16 +595,20 @@ async function answerSelectedQuestions() {
       answers.push({
         question: q.text,
         answer: 'Error: ' + error.message,
-        index: q.index
+        index: q.index,
+        imageUrl: q.imageUrl
       });
     }
   }
+  
+  console.log(`Total API calls made: ${apiCallCount}`);
+  console.log(`Questions NOT sent to API: ${window.currentQuestions.length - selectedQuestions.length}`);
   
   // Display results
   displayAutoSolveResults(answers);
   autosolveProgress.classList.add('hidden');
   
-  showError(`✅ Answered ${answers.length} questions!`, 'success');
+  showError(`✅ Answered ${answers.length} question${answers.length > 1 ? 's' : ''} using ${apiCallCount} API call${apiCallCount > 1 ? 's' : ''}!`, 'success');
   setTimeout(() => hideError(), 3000);
 }
 
@@ -751,67 +812,163 @@ function saveToHistory(dataUrl) {
     history.unshift({
       id: Date.now(),
       dataUrl: dataUrl,
-      timestamp: new Date().toLocaleString()
+      timestamp: new Date().toLocaleString(),
+      type: 'image'
     });
     
     // Keep only last 20 screenshots
     const trimmedHistory = history.slice(0, 20);
     chrome.storage.local.set({ screenshotHistory: trimmedHistory }, () => {
       loadHistory();
-      loadScreenshots();
     });
   });
 }
 
-function loadHistory() {
-  chrome.storage.local.get(['screenshotHistory'], (result) => {
-    const history = result.screenshotHistory || [];
+// Save Q&A to history
+function saveQuestionToHistory(question, answer, imageUrl = null) {
+  chrome.storage.local.get(['qaHistory'], (result) => {
+    const history = result.qaHistory || [];
     
-    if (history.length === 0) {
-      historyList.innerHTML = '<p class="empty-message">No screenshots saved yet</p>';
+    // Check if already exists (avoid duplicates)
+    const exists = history.some(item => 
+      item.question === question && item.answer === answer
+    );
+    
+    if (!exists) {
+      history.unshift({
+        id: Date.now(),
+        question: question,
+        answer: answer,
+        imageUrl: imageUrl,
+        timestamp: new Date().toLocaleString(),
+        type: imageUrl ? 'image-question' : 'text-question'
+      });
+      
+      // Keep only last 50 Q&A pairs
+      const trimmedHistory = history.slice(0, 50);
+      chrome.storage.local.set({ qaHistory: trimmedHistory }, () => {
+        loadHistory();
+      });
+    }
+  });
+}
+
+function loadHistory() {
+  Promise.all([
+    chrome.storage.local.get(['screenshotHistory']),
+    chrome.storage.local.get(['qaHistory'])
+  ]).then(([screenshotResult, qaResult]) => {
+    const screenshots = screenshotResult.screenshotHistory || [];
+    const qaItems = qaResult.qaHistory || [];
+    
+    // Combine and sort by timestamp
+    const allHistory = [
+      ...screenshots.map(item => ({ ...item, category: 'screenshot' })),
+      ...qaItems.map(item => ({ ...item, category: 'qa' }))
+    ].sort((a, b) => b.id - a.id);
+    
+    if (allHistory.length === 0) {
+      historyList.innerHTML = '<p class="empty-message">No history yet<br><span style="font-size: 12px; color: var(--text-muted);">Answered questions and screenshots will appear here</span></p>';
       return;
     }
     
     historyList.innerHTML = '';
-    history.forEach((item, index) => {
+    allHistory.forEach((item, index) => {
       const historyItem = document.createElement('div');
-      historyItem.className = 'history-item';
-      historyItem.innerHTML = `
-        <img src="${item.dataUrl}" alt="Screenshot ${index + 1}">
-        <div class="history-item-info">
-          <span class="history-item-date">${item.timestamp}</span>
-          <div class="history-item-actions">
-            <button class="history-item-btn analyze-btn" data-id="${item.id}">Analyze</button>
-            <button class="history-item-btn delete" data-id="${item.id}">Delete</button>
-          </div>
-        </div>
-      `;
+      historyItem.className = `history-item ${item.category}`;
       
-      // Analyze button
-      historyItem.querySelector('.analyze-btn').addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await analyzeQuestion(null, item.dataUrl);
-      });
+      if (item.category === 'screenshot') {
+        historyItem.innerHTML = `
+          <img src="${item.dataUrl}" alt="Screenshot ${index + 1}">
+          <div class="history-item-info">
+            <span class="history-item-type">📸 Screenshot</span>
+            <span class="history-item-date">${item.timestamp}</span>
+            <div class="history-item-actions">
+              <button class="history-item-btn analyze-btn" data-id="${item.id}" data-type="screenshot">Analyze</button>
+              <button class="history-item-btn delete" data-id="${item.id}" data-type="screenshot">Delete</button>
+            </div>
+          </div>
+        `;
+      } else {
+        historyItem.innerHTML = `
+          <div class="qa-history-content">
+            <div class="qa-type-badge">${item.type === 'image-question' ? '🖼️ Image Q' : '📝 Text Q'}</div>
+            <div class="qa-question">
+              <strong>Q:</strong> ${escapeHtml(item.question)}
+            </div>
+            <div class="qa-answer">
+              <strong>A:</strong> ${escapeHtml(item.answer)}
+            </div>
+            <div class="history-item-info">
+              <span class="history-item-date">${item.timestamp}</span>
+              <div class="history-item-actions">
+                <button class="history-item-btn copy-btn" data-answer="${escapeHtml(item.answer)}">Copy Answer</button>
+                <button class="history-item-btn delete" data-id="${item.id}" data-type="qa">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      
+      // Analyze button (for screenshots)
+      const analyzeBtn = historyItem.querySelector('.analyze-btn');
+      if (analyzeBtn) {
+        analyzeBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const screenshot = screenshots.find(s => s.id === item.id);
+          if (screenshot) {
+            await analyzeQuestion(null, screenshot.dataUrl);
+          }
+        });
+      }
+      
+      // Copy button (for Q&A)
+      const copyBtn = historyItem.querySelector('.copy-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const answer = e.target.dataset.answer;
+          navigator.clipboard.writeText(answer).then(() => {
+            e.target.textContent = '✓ Copied';
+            setTimeout(() => {
+              e.target.textContent = 'Copy Answer';
+            }, 1500);
+          });
+        });
+      }
       
       // Delete button
-      historyItem.querySelector('.delete').addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteHistoryItem(item.id);
-      });
+      const deleteBtn = historyItem.querySelector('.delete');
+      if (deleteBtn) {
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteHistoryItem(item.id, e.target.dataset.type);
+        });
+      }
       
       historyList.appendChild(historyItem);
     });
   });
 }
 
-function deleteHistoryItem(id) {
-  chrome.storage.local.get(['screenshotHistory'], (result) => {
-    const history = result.screenshotHistory || [];
-    const updatedHistory = history.filter(item => item.id !== id);
-    chrome.storage.local.set({ screenshotHistory: updatedHistory }, () => {
-      loadHistory();
+function deleteHistoryItem(id, type) {
+  if (type === 'screenshot') {
+    chrome.storage.local.get(['screenshotHistory'], (result) => {
+      const history = result.screenshotHistory || [];
+      const updatedHistory = history.filter(item => item.id !== id);
+      chrome.storage.local.set({ screenshotHistory: updatedHistory }, () => {
+        loadHistory();
+      });
     });
-  });
+  } else if (type === 'qa') {
+    chrome.storage.local.get(['qaHistory'], (result) => {
+      const history = result.qaHistory || [];
+      const updatedHistory = history.filter(item => item.id !== id);
+      chrome.storage.local.set({ qaHistory: updatedHistory }, () => {
+        loadHistory();
+      });
+    });
+  }
 }
 
 // Main analysis function using Gemini API
