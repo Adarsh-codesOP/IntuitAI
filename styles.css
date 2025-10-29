@@ -32,6 +32,11 @@ header h1 {
   font-weight: 600;
 }
 
+.header-buttons {
+  display: flex;
+  gap: 10px;
+}
+
 .icon-btn {
   background: rgba(255, 255, 255, 0.2);
   border: none;
@@ -385,6 +390,13 @@ header h1 {
   color: #666;
   margin-bottom: 15px;
   font-size: 14px;
+}
+
+.help-text {
+  color: #999;
+  font-size: 12px;
+  margin-top: 8px;
+  font-style: italic;
 }
 
 /* History Section */

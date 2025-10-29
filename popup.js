@@ -17,6 +17,7 @@ const copyAnswerBtn = document.getElementById('copyAnswer');
 const loading = document.getElementById('loading');
 const errorMessage = document.getElementById('errorMessage');
 const settingsBtn = document.getElementById('settingsBtn');
+const openWindowBtn = document.getElementById('openWindowBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 const apiKeyInput = document.getElementById('apiKey');
 const saveSettingsBtn = document.getElementById('saveSettings');
@@ -35,6 +36,18 @@ const clearHistoryBtn = document.getElementById('clearHistory');
 
 let currentImage = null;
 let currentScreenshot = null;
+
+// Open in new window functionality
+if (openWindowBtn) {
+  openWindowBtn.addEventListener('click', () => {
+    chrome.windows.create({
+      url: 'popup.html',
+      type: 'popup',
+      width: 500,
+      height: 700
+    });
+  });
+}
 
 // Load saved API key
 chrome.storage.local.get(['apiKey'], (result) => {
@@ -178,12 +191,20 @@ copyAnswerBtn.addEventListener('click', () => {
   });
 });
 
-// Screenshot functionality
+// Screenshot functionality with area selection
 captureScreenshotBtn.addEventListener('click', async () => {
   try {
-    const response = await chrome.runtime.sendMessage({ action: 'captureScreenshot' });
+    // Send message to background to initiate area selection
+    const response = await chrome.runtime.sendMessage({ action: 'captureArea' });
     if (response.success) {
-      currentScreenshot = response.dataUrl;
+      let finalImage = response.dataUrl;
+      
+      // If we have crop coordinates, crop the image
+      if (response.crop && response.crop.width > 0 && response.crop.height > 0) {
+        finalImage = await cropImage(response.dataUrl, response.crop);
+      }
+      
+      currentScreenshot = finalImage;
       screenshotImg.src = currentScreenshot;
       screenshotPreview.classList.remove('hidden');
       analyzeScreenshotBtn.disabled = false;
@@ -193,12 +214,38 @@ captureScreenshotBtn.addEventListener('click', async () => {
       showError('Screenshot captured!', 'success');
       setTimeout(() => hideError(), 2000);
     } else {
-      showError('Failed to capture screenshot: ' + response.error);
+      showError('Failed to capture screenshot: ' + (response.error || 'Unknown error'));
     }
   } catch (error) {
     showError('Error capturing screenshot: ' + error.message);
   }
 });
+
+// Function to crop image based on coordinates
+async function cropImage(dataUrl, coords) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      // Set canvas size to crop dimensions
+      canvas.width = coords.width;
+      canvas.height = coords.height;
+      
+      // Draw the cropped portion
+      ctx.drawImage(
+        img,
+        coords.x, coords.y, coords.width, coords.height,  // Source rectangle
+        0, 0, coords.width, coords.height                 // Destination rectangle
+      );
+      
+      // Convert to data URL
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.src = dataUrl;
+  });
+}
 
 removeScreenshotBtn.addEventListener('click', () => {
   currentScreenshot = null;

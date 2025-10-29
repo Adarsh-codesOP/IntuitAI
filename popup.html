@@ -10,7 +10,10 @@
   <div class="container">
     <header>
       <h1>Quiz Answer Helper</h1>
-      <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+      <div class="header-buttons">
+        <button id="openWindowBtn" class="icon-btn" title="Open in Window">🗗</button>
+        <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+      </div>
     </header>
 
     <!-- Settings Panel -->
@@ -65,8 +68,9 @@
       <!-- Screenshot Tab -->
       <div id="screenshotTab" class="tab-content">
         <div class="screenshot-section">
-          <p class="instruction-text">📷 Capture a screenshot of the current tab</p>
-          <button id="captureScreenshot" class="primary-btn">Take Screenshot</button>
+          <p class="instruction-text">📷 Capture a specific area of the screen</p>
+          <button id="captureScreenshot" class="primary-btn">Select Area & Capture</button>
+          <p class="help-text">Click to select a rectangular area of your screen</p>
           <div id="screenshotPreview" class="image-preview hidden" style="margin-top: 15px;">
             <img id="screenshotImg" src="" alt="Screenshot">
             <button id="removeScreenshot" class="remove-btn">✕</button>
