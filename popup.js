@@ -300,67 +300,28 @@ if (autoSolveBtn) {
         return;
       }
       
-      progressText.textContent = `Found ${questions.length} questions. Solving...`;
-      progressCount.textContent = `0/${questions.length}`;
+      progressText.textContent = `Found ${questions.length} questions. Select which to answer.`;
+      progressCount.textContent = `${questions.length} found`;
+      progressFill.style.width = '100%';
       
-      // Answer each question
-      const answers = [];
+      // Store questions for later answering
+      window.currentQuestions = questions;
       
-      for (let i = 0; i < questions.length; i++) {
-        const q = questions[i];
-        progressCount.textContent = `${i + 1}/${questions.length}`;
-        progressFill.style.width = `${((i + 1) / questions.length) * 100}%`;
-        
-        try {
-          let answer;
-          
-          if (q.imageUrl) {
-            // Question has image - fetch and analyze
-            try {
-              const response = await fetch(q.imageUrl);
-              const blob = await response.blob();
-              const reader = new FileReader();
-              
-              const imageData = await new Promise((resolve) => {
-                reader.onload = (e) => resolve(e.target.result);
-                reader.readAsDataURL(blob);
-              });
-              
-              // Analyze with both text and image
-              answer = await analyzeQuestionSilent(q.text, imageData);
-            } catch (imgError) {
-              console.error('Image load error:', imgError);
-              // Fallback to text-only
-              answer = await analyzeQuestionSilent(q.text, null);
-            }
-          } else {
-            // Text-only question
-            answer = await analyzeQuestionSilent(q.text, null);
-          }
-          
-          answers.push({
-            question: q.text,
-            answer: answer,
-            index: q.index
-          });
-          
-        } catch (error) {
-          console.error(`Error answering question ${i + 1}:`, error);
-          answers.push({
-            question: q.text,
-            answer: 'Error: ' + error.message,
-            index: q.index
-          });
-        }
-      }
+      // Display questions for selection (not answered yet)
+      const questionItems = questions.map(q => ({
+        question: q.text,
+        answer: null, // Not answered yet
+        index: q.index,
+        imageUrl: q.imageUrl,
+        selected: true // Selected by default
+      }));
       
-      // Display results
-      displayAutoSolveResults(answers);
+      displayAutoSolveResults(questionItems);
       autosolveProgress.classList.add('hidden');
       autosolveResults.classList.remove('hidden');
       
-      showError(`✅ Solved ${answers.length} questions!`, 'success');
-      setTimeout(() => hideError(), 3000);
+      showError(`✅ Found ${questions.length} questions! Select which to answer, then click "Answer Selected".`, 'success');
+      setTimeout(() => hideError(), 4000);
       
     } catch (error) {
       console.error('Auto-solve error:', error);
@@ -435,32 +396,159 @@ async function analyzeQuestionSilent(text = null, image = null) {
 function displayAutoSolveResults(answers) {
   answersList.innerHTML = '';
   
+  // Add "Answer Selected" button if there are unanswered questions
+  const hasUnanswered = answers.some(item => item.answer === null);
+  if (hasUnanswered) {
+    const actionBar = document.createElement('div');
+    actionBar.className = 'answer-action-bar';
+    actionBar.innerHTML = `
+      <button id="answerSelectedBtn" class="primary-btn">⚡ Answer Selected Questions</button>
+      <span id="selectedCount" class="selected-count">${answers.filter(a => a.selected).length} selected</span>
+    `;
+    answersList.appendChild(actionBar);
+    
+    // Answer selected button
+    setTimeout(() => {
+      document.getElementById('answerSelectedBtn')?.addEventListener('click', answerSelectedQuestions);
+    }, 100);
+  }
+  
   answers.forEach((item) => {
     const answerItem = document.createElement('div');
-    answerItem.className = 'answer-item';
-    answerItem.innerHTML = `
-      <div class="answer-item-header">
-        <span class="answer-item-number">Q${item.index}</span>
-        <button class="answer-item-copy" data-answer="${item.answer.replace(/"/g, '&quot;')}">Copy</button>
-      </div>
-      <div class="answer-question">${item.question}</div>
+    answerItem.className = 'answer-item' + (item.answer ? '' : ' unanswered');
+    
+    const checkbox = item.answer === null ? `
+      <input type="checkbox" class="question-checkbox" data-index="${item.index}" ${item.selected ? 'checked' : ''}>
+    ` : '';
+    
+    const answerDisplay = item.answer ? `
       <div class="answer-text">${item.answer}</div>
+      <button class="answer-item-copy" data-answer="${item.answer.replace(/"/g, '&quot;')}">Copy</button>
+    ` : `
+      <div class="answer-pending">Click "Answer Selected" to get answer</div>
     `;
     
+    answerItem.innerHTML = `
+      <div class="answer-item-header">
+        ${checkbox}
+        <span class="answer-item-number">Q${item.index}</span>
+        ${item.answer ? answerDisplay.split('\n')[1] : ''}
+      </div>
+      <div class="answer-question">${item.question}</div>
+      ${item.answer ? answerDisplay.split('\n')[0] : answerDisplay}
+    `;
+    
+    // Checkbox change handler
+    if (!item.answer) {
+      const cb = answerItem.querySelector('.question-checkbox');
+      if (cb) {
+        cb.addEventListener('change', updateSelectedCount);
+      }
+    }
+    
     // Copy individual answer
-    answerItem.querySelector('.answer-item-copy').addEventListener('click', (e) => {
-      const answer = e.target.dataset.answer;
-      navigator.clipboard.writeText(answer).then(() => {
-        const originalText = e.target.textContent;
-        e.target.textContent = '✓ Copied';
-        setTimeout(() => {
-          e.target.textContent = originalText;
-        }, 1500);
+    const copyBtn = answerItem.querySelector('.answer-item-copy');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', (e) => {
+        const answer = e.target.dataset.answer;
+        navigator.clipboard.writeText(answer).then(() => {
+          const originalText = e.target.textContent;
+          e.target.textContent = '✓ Copied';
+          setTimeout(() => {
+            e.target.textContent = originalText;
+          }, 1500);
+        });
       });
-    });
+    }
     
     answersList.appendChild(answerItem);
   });
+}
+
+// Update selected count
+function updateSelectedCount() {
+  const selectedCount = document.querySelectorAll('.question-checkbox:checked').length;
+  const countEl = document.getElementById('selectedCount');
+  if (countEl) {
+    countEl.textContent = `${selectedCount} selected`;
+  }
+}
+
+// Answer selected questions
+async function answerSelectedQuestions() {
+  const checkboxes = document.querySelectorAll('.question-checkbox:checked');
+  if (checkboxes.length === 0) {
+    showError('Please select at least one question to answer');
+    return;
+  }
+  
+  const selectedIndices = Array.from(checkboxes).map(cb => parseInt(cb.dataset.index));
+  const selectedQuestions = window.currentQuestions.filter(q => selectedIndices.includes(q.index));
+  
+  console.log('Answering selected questions:', selectedQuestions.length);
+  
+  // Show progress
+  autosolveProgress.classList.remove('hidden');
+  progressText.textContent = `Answering ${selectedQuestions.length} selected questions...`;
+  progressCount.textContent = `0/${selectedQuestions.length}`;
+  progressFill.style.width = '0%';
+  
+  const answers = [];
+  
+  for (let i = 0; i < selectedQuestions.length; i++) {
+    const q = selectedQuestions[i];
+    progressCount.textContent = `${i + 1}/${selectedQuestions.length}`;
+    progressFill.style.width = `${((i + 1) / selectedQuestions.length) * 100}%`;
+    
+    try {
+      let answer;
+      
+      if (q.imageUrl) {
+        // Question has image - fetch and analyze
+        try {
+          const response = await fetch(q.imageUrl);
+          const blob = await response.blob();
+          const reader = new FileReader();
+          
+          const imageData = await new Promise((resolve) => {
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsDataURL(blob);
+          });
+          
+          // Analyze with both text and image
+          answer = await analyzeQuestionSilent(q.text, imageData);
+        } catch (imgError) {
+          console.error('Image load error:', imgError);
+          // Fallback to text-only
+          answer = await analyzeQuestionSilent(q.text, null);
+        }
+      } else {
+        // Text-only question
+        answer = await analyzeQuestionSilent(q.text, null);
+      }
+      
+      answers.push({
+        question: q.text,
+        answer: answer,
+        index: q.index
+      });
+      
+    } catch (error) {
+      console.error(`Error answering question ${i + 1}:`, error);
+      answers.push({
+        question: q.text,
+        answer: 'Error: ' + error.message,
+        index: q.index
+      });
+    }
+  }
+  
+  // Display results
+  displayAutoSolveResults(answers);
+  autosolveProgress.classList.add('hidden');
+  
+  showError(`✅ Answered ${answers.length} questions!`, 'success');
+  setTimeout(() => hideError(), 3000);
 }
 
 // Copy all answers
