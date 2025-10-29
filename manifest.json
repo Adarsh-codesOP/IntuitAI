@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Quiz Answer Helper",
+  "name": "IntuitAI - Smart Quiz Solver",
   "version": "1.0.0",
-  "description": "Quickly get answers to quiz questions from text or images",
+  "description": "AI-powered quiz assistant with intelligent question solving",
   "permissions": [
     "activeTab",
     "storage",
@@ -11,7 +11,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Quiz Answer Helper",
+    "default_title": "IntuitAI - Smart Quiz Solver",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

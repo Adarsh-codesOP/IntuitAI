@@ -1,140 +1,281 @@
-# Quiz Answer Helper - Chrome Extension
+# IntuitAI - Smart Quiz Solver
 
-A Chrome extension that helps you quickly get answers to quiz questions, aptitude tests, and other assessments. Supports both text and image inputs.
+## 🚀 AI-Powered Quiz Assistant
 
-## Features
+**IntuitAI** is a cutting-edge Chrome extension that intelligently solves quiz questions using Google's Gemini AI. With advanced features like question selection, caching, and comprehensive history tracking, it's the ultimate tool for students and educators.
 
-- **Text Input**: Copy and paste questions directly
-- **Image Input**: Drag & drop or upload images of questions
-- **Quick Answers**: Get direct answers without lengthy explanations
-- **Clean Interface**: Simple and intuitive design
-- **Secure**: API key stored locally in your browser
+---
 
-## Installation
+## ✨ Key Features
 
-1. **Get OpenAI API Key**
-   - Go to [OpenAI Platform](https://platform.openai.com/)
-   - Sign up or log in
-   - Navigate to API keys section
-   - Create a new API key and copy it
+### 🎯 **Smart Question Selection**
+- Find all questions on any webpage
+- Select only the questions you want answered
+- Zero API waste - only selected questions use API calls
 
-2. **Install Extension**
-   - Download or clone this repository
-   - Open Chrome and go to `chrome://extensions/`
-   - Enable "Developer mode" (toggle in top right)
-   - Click "Load unpacked"
-   - Select the `apti-ext` folder
-   - The extension icon will appear in your toolbar
+### 💰 **Intelligent Caching**
+- Automatic caching of answers
+- Instant results for repeated questions
+- Significant API quota savings
 
-3. **Configure API Key**
-   - Click the extension icon
-   - Click the settings button (⚙️)
-   - Paste your OpenAI API key
-   - Click "Save"
+### 💾 **Complete History Tracking**
+- Save all questions and answers
+- Mixed history of text/image questions and screenshots
+- Copy answers, delete items
+- Up to 50 Q&A pairs stored
 
-## Usage
+### 🎨 **Glossy Modern Interface**
+- Beautiful glass-morphism design
+- Smooth animations and transitions
+- Professional color scheme
+- Responsive layout
 
-### Text Questions
-1. Click the extension icon
-2. Make sure "Text Input" tab is selected
-3. Paste your question in the text area
-4. Click "Get Answer"
-5. The answer will appear below
+### 🤖 **Multiple Input Methods**
+1. **📝 Text** - Type or paste questions
+2. **🖼️ Image** - Upload image files
+3. **📋 Paste** - Paste from clipboard (like WhatsApp)
+4. **🔍 Detect** - Auto-find images on page
+5. **🤖 Auto-Solve** - Answer all questions at once
+6. **📚 History** - Re-analyze saved items
 
-### Image Questions
-1. Click the extension icon
-2. Switch to "Image Input" tab
-3. Either:
-   - Drag and drop an image containing the question
-   - Click "Choose File" to select an image
-4. Click "Get Answer"
-5. The answer will appear below
+---
 
-## Icons
+## 🚀 Quick Start
 
-The extension requires icon files. Create or add your own icons in the `icons` folder:
-- `icon16.png` (16x16 pixels)
-- `icon32.png` (32x32 pixels)
-- `icon48.png` (48x48 pixels)
-- `icon128.png` (128x128 pixels)
+### Installation
+1. Download the extension files
+2. Go to `chrome://extensions/`
+3. Enable "Developer mode"
+4. Click "Load unpacked"
+5. Select the extension folder
 
-You can use online tools like [Favicon.io](https://favicon.io/) or [Canva](https://www.canva.com/) to create icons.
+### First Use
+1. Click the IntuitAI extension icon
+2. Go to Settings (⚙️)
+3. Enter your Gemini API key
+4. Start solving quizzes!
 
-### Quick Icon Generation
-You can use this simple method to create placeholder icons:
-1. Visit [Placeholder.com](https://placeholder.com/)
-2. Download these sizes:
-   - https://via.placeholder.com/16
-   - https://via.placeholder.com/32
-   - https://via.placeholder.com/48
-   - https://via.placeholder.com/128
-3. Save them as icon16.png, icon32.png, icon48.png, and icon128.png in the `icons` folder
+---
 
-## Files Structure
+## 🎯 How to Use
 
-```
-apti-ext/
-├── manifest.json       # Extension configuration
-├── popup.html         # Main popup interface
-├── popup.js           # Logic and API integration
-├── styles.css         # Styling
-├── icons/            # Icon files (you need to add these)
-│   ├── icon16.png
-│   ├── icon32.png
-│   ├── icon48.png
-│   └── icon128.png
-└── README.md         # This file
+### Method 1: Auto-Solve (Recommended)
+```text
+1. Open Google Form or quiz page
+2. Click IntuitAI extension
+3. Go to 🤖 Auto-Solve tab
+4. Click "🔍 Find All Questions"
+5. Select questions you want answered
+6. Click "⚡ Answer Selected Questions"
+7. Get instant answers!
 ```
 
-## Technologies Used
+### Method 2: Individual Questions
+```text
+1. Copy question text → 📝 Text tab
+2. Copy image → 📋 Paste tab (Ctrl+V)
+3. Upload file → 🖼️ Image tab
+4. Find page images → 🔍 Detect tab
+5. Click "Get Answer"
+```
 
-- HTML/CSS/JavaScript
-- OpenAI GPT-4 API
-- Chrome Extension Manifest V3
+### Method 3: Screenshots
+```text
+1. Open webpage with questions
+2. 🗗 Open in window mode
+3. Take screenshot of question area
+4. Analyze screenshot
+```
 
-## Privacy & Security
+---
 
-- Your API key is stored locally in Chrome's storage
-- No data is sent to any server except OpenAI's API
-- Questions and answers are not logged or stored
+## 📊 API Optimization
 
-## Cost Considerations
+### Smart Usage Examples
+| Scenario | Questions | Selected | API Calls | Savings |
+|----------|-----------|----------|-----------|---------|
+| Full Form | 50 | 50 | 50 | 0% |
+| Partial Form | 50 | 20 | 20 | 60% |
+| With Caching | 100 | 50 + 50 cached | 50 | 50% |
 
-This extension uses OpenAI's API which has usage costs:
-- Text questions use GPT-4o-mini (cheaper)
-- Image questions use GPT-4o (for vision capabilities)
+### Best Practices
+1. **Select Carefully** - Only check needed questions
+2. **Use Caching** - Same questions = instant answers
+3. **Review First** - Identify duplicates before answering
+4. **Batch Process** - Answer multiple at once
 
-Check [OpenAI's pricing page](https://openai.com/pricing) for current rates.
+---
 
-## Limitations
+## 🎨 Interface Highlights
 
-- Requires internet connection
-- Requires valid OpenAI API key with available credits
-- Answer accuracy depends on question clarity and AI capabilities
-- Image quality affects recognition accuracy
+### Glossy Design Elements
+- **Glass-morphism panels** with blur effects
+- **Gradient accents** (indigo → violet → cyan)
+- **Smooth animations** on hover and click
+- **Professional typography** and spacing
+- **Responsive layout** for all screen sizes
 
-## Troubleshooting
+### Color Scheme
+- **Primary**: #6366f1 (Indigo)
+- **Secondary**: #8b5cf6 (Violet)
+- **Accent**: #06b6d4 (Cyan)
+- **Background**: Dark gradient (#0f111a → #1a1d29)
+- **Text**: Light gray (#f3f4f6)
 
-**Extension not loading?**
-- Make sure all files are in the correct folder
-- Check that manifest.json is valid
-- Ensure icons folder exists (even if empty initially)
+---
 
-**Not getting answers?**
-- Check that your API key is correctly configured
-- Verify you have OpenAI API credits available
-- Check your internet connection
-- Look for error messages in the extension popup
+## 🔧 Technical Features
 
-**Image not working?**
-- Ensure the image is clear and readable
-- Try a different image format (PNG, JPG)
-- Make sure the image file isn't too large
+### Performance Optimization
+- **Caching System** - Avoid duplicate API calls
+- **Lazy Loading** - Only load needed components
+- **Efficient Storage** - Smart history management
+- **Error Handling** - Graceful failure recovery
 
-## Disclaimer
+### Security
+- **Local Storage** - All data stays on your device
+- **API Key Protection** - Never shared or transmitted
+- **Secure Permissions** - Minimal required permissions
 
-This tool is for educational purposes. Please use responsibly and in accordance with your institution's policies on academic integrity.
+### Compatibility
+- **Chrome/Edge** - Full support
+- **Google Forms** - Optimized detection
+- **Various Quiz Types** - Text, image, mixed
+- **High DPI Displays** - Proper scaling
 
-## License
+---
 
-MIT License - Feel free to modify and use as needed.
+## 📈 Benefits
+
+### For Students
+- ✅ Save time on homework
+- ✅ Get instant feedback
+- ✅ Learn from correct answers
+- ✅ Manage API quota efficiently
+
+### For Educators
+- ✅ Create answer keys quickly
+- ✅ Verify student responses
+- ✅ Test question clarity
+- ✅ Batch process assessments
+
+### For Developers
+- ✅ Open source code
+- ✅ Well-documented features
+- ✅ Modular architecture
+- ✅ Easy to extend
+
+---
+
+## 🛠️ Technical Stack
+
+### Frontend
+- **HTML5** - Semantic markup
+- **CSS3** - Modern styling with glass effects
+- **JavaScript ES6+** - Modern features and async/await
+
+### Backend
+- **Chrome Extension API** - Native integration
+- **Google Gemini API** - AI processing
+- **Local Storage** - Data persistence
+
+### Architecture
+- **Manifest V3** - Latest extension standard
+- **Service Worker** - Background processing
+- **Content Scripts** - Page interaction
+- **Popup Interface** - User interaction
+
+---
+
+## 📚 Documentation
+
+### User Guides
+- [`OPTIMIZATION_GUIDE.md`](OPTIMIZATION_GUIDE.md) - API usage optimization
+- [`AUTO_SOLVE_GUIDE.md`](AUTO_SOLVE_GUIDE.md) - Auto-solve feature
+- [`SELECTION_FEATURE.md`](SELECTION_FEATURE.md) - Question selection
+- [`NEW_FEATURES_GUIDE.md`](NEW_FEATURES_GUIDE.md) - New features overview
+
+### Developer Resources
+- [`popup.js`](popup.js) - Main logic
+- [`styles.css`](styles.css) - Glossy theme
+- [`manifest.json`](manifest.json) - Extension configuration
+- [`background.js`](background.js) - Background processes
+
+---
+
+## 🎯 Use Cases
+
+### Academic
+- **Homework Help** - Solve math, science, history questions
+- **Test Preparation** - Practice with instant feedback
+- **Study Groups** - Share answers and explanations
+- **Research Assistance** - Quick fact verification
+
+### Professional
+- **Certification Exams** - Practice test questions
+- **Training Modules** - Complete online courses
+- **Knowledge Checks** - Verify understanding
+- **Skill Assessment** - Evaluate competencies
+
+### Personal
+- **Trivia Games** - Win at quiz nights
+- **Crossword Puzzles** - Solve clues quickly
+- **Word Games** - Unscramble letters
+- **Brain Training** - Mental exercise
+
+---
+
+## 🔒 Privacy & Security
+
+### Data Handling
+- **Local Storage Only** - No external servers
+- **No Tracking** - No user behavior monitoring
+- **API Key Safety** - Stored encrypted locally
+- **No Data Sharing** - Your data stays private
+
+### Permissions
+- **activeTab** - Access current tab for processing
+- **storage** - Save history and settings
+- **tabs** - Manage browser tabs
+- **scripting** - Inject content scripts
+- **host_permissions** - Access web pages
+
+---
+
+## 🆘 Support
+
+### Common Issues
+1. **API Key Invalid** - Check format and enable API
+2. **No Questions Found** - Try different webpage
+3. **Slow Performance** - Check internet connection
+4. **Layout Issues** - Reload extension
+
+### Getting Help
+- Check documentation files
+- Open browser console for errors
+- Review API usage in console
+- Contact support with error details
+
+---
+
+## 📄 License
+
+This project is open source and available under the MIT License.
+
+---
+
+## 🙏 Acknowledgments
+
+- **Google Gemini API** - Powerful AI capabilities
+- **Chrome Extension Platform** - Robust development environment
+- **Open Source Community** - Inspiration and resources
+
+---
+
+## 🚀 Ready to Get Started?
+
+1. **Install** the extension
+2. **Configure** your API key
+3. **Start solving** quizzes with IntuitAI!
+
+**IntuitAI - Where Intelligence Meets Intuition** ⚡
