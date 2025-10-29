@@ -1,136 +1,99 @@
-# ⚡ QUICK START - 5 Minutes Setup
+# 🚀 Quick Start - New Features
 
-## 🎯 What You'll Do:
-1. Get free Gemini API key (2 min)
-2. Load extension in Chrome (2 min)
-3. Start answering questions! (1 min)
+## ✨ 3 New Features Added!
 
----
-
-## Step 1: Get API Key (2 minutes)
-
-1. **Visit**: https://makersuite.google.com/app/apikey
-2. **Sign in** with Google account
-3. **Click**: "Create API Key"
-4. **Copy** the key (starts with "AIza...")
-5. ✅ Done! (100% FREE, no credit card needed)
-
----
-
-## Step 2: Install Extension (2 minutes)
-
-### A. Enable Developer Mode
-1. Open Chrome
-2. Go to: `chrome://extensions/`
-3. Toggle **"Developer mode"** ON (top-right)
-
-### B. Load Extension
-1. Click **"Load unpacked"**
-2. Select folder: `apti-ext`
-3. ✅ Extension appears!
-
-### C. Pin to Toolbar
-1. Click puzzle icon 🧩
-2. Pin "Quiz Answer Helper"
-3. ✅ Icon now visible!
-
----
-
-## Step 3: Configure (30 seconds)
-
-1. Click extension icon
-2. Click settings ⚙️
-3. Paste API key
-4. Click "Save"
-5. ✅ Ready!
-
----
-
-## Step 4: USE IT! (Instant)
-
-### 📝 Text Question
+### 1. 📋 Paste Image (Like WhatsApp)
 ```
-1. Click extension icon
-2. Paste question
-3. Click "Get Answer"
-4. ✅ Done!
+Copy image → Extension → Paste tab → Ctrl+V → Get Answer
 ```
 
-### 📸 Screenshot Question
+### 2. 🔍 Auto-Detect Images (For Google Forms)
 ```
-1. Open quiz webpage
+Open form → Extension → Detect tab → Find Images → Click ⚡
+```
+
+### 3. 📸 Fixed Screenshot
+```
+Open webpage → Extension → Screenshot tab → Capture
+(Now switches to your webpage automatically!)
+```
+
+---
+
+## 🎯 Google Forms Workflow
+
+### Best Method: Auto-Detect
+```
+1. Open Google Form with image questions
 2. Click extension icon
-3. Click "Screenshot" tab
-4. Click "Take Screenshot"
-5. Click "Get Answer"
-6. ✅ Done! (Auto-saved to History)
+3. Go to "🔍 Detect" tab
+4. Click "🔎 Find Images on Page"
+5. See all question images in gallery
+6. Click ⚡ on the question you need
+7. Get instant answer!
 ```
 
-### 🖼️ Image Question
+### Alternative: Paste
 ```
-1. Click extension icon
-2. Click "Image Input" tab
-3. Drag & drop image
-4. Click "Get Answer"
-5. ✅ Done!
-```
-
-### 🗂️ Saved Screenshots
-```
-1. Click extension icon
-2. Click "History" tab
-3. Click "Analyze" on any screenshot
-4. ✅ Done!
+1. Use Snipping Tool (Win+Shift+S)
+2. Select question on Google Form
+3. Open extension → "📋 Paste" tab
+4. Click in paste area
+5. Press Ctrl+V
+6. Get answer!
 ```
 
 ---
 
-## 🎉 That's It!
+## 📋 All 6 Tabs Explained
 
-You're ready to answer questions instantly!
-
-### 💡 Pro Tips:
-- **Screenshot mode** = Fastest for online quizzes
-- **History** = Re-analyze without re-capturing
-- **Free tier** = 1,500 requests/day (very generous!)
-- **Privacy** = Everything stored locally
-
----
-
-## ❓ Problems?
-
-### Extension won't load?
-→ Make sure Developer mode is ON
-
-### API error?
-→ Check API key starts with "AIza"
-
-### Screenshot not working?
-→ Must be on normal webpage (not chrome:// pages)
-
-### Need more help?
-→ Read `COMPLETE_GUIDE.md` for detailed instructions
+| Tab | Use For |
+|-----|---------|
+| 📝 Text | Type or paste text questions |
+| 🖼️ Image | Upload image files from computer |
+| **📋 Paste** | **Paste images from clipboard** |
+| **🔍 Detect** | **Auto-find images on webpage** |
+| 📸 Screenshot | Capture screen area |
+| 📚 History | View saved screenshots |
 
 ---
 
-## 📊 What You Get (FREE):
+## ⚡ Quick Test
 
-✅ Text question answering
-✅ Image question answering  
-✅ Screenshot capture & analyze
-✅ History of 20 screenshots
-✅ 1,500 requests per day
-✅ No explanations, just answers
-✅ 100% private & secure
+### Test Paste:
+1. Press Win+Shift+S
+2. Select any area
+3. Extension → Paste tab
+4. Ctrl+V
+5. ✅ Should see image!
+
+### Test Detect:
+1. Open any image-heavy webpage
+2. Extension → Detect tab
+3. Click "Find Images"
+4. ✅ Should see image gallery!
+
+### Test Screenshot:
+1. Open test_screenshot.html
+2. Extension → Screenshot tab
+3. Click "Capture"
+4. ✅ Should switch to test page and show overlay!
 
 ---
 
-**Total Time**: 5 minutes
-**Cost**: $0 (FREE forever)
-**Questions/day**: 1,500 (FREE tier)
+## 🔧 Important Notes
 
-## 🚀 Start Now!
+✅ **Screenshot now works!** - Switches to your webpage automatically
+✅ **Paste is fastest** - For quick clipboard images
+✅ **Detect is perfect for Google Forms** - Shows all images at once
+✅ **All features work with Gemini API** - Same accurate answers
 
-Click extension icon → Choose mode → Get answer!
+---
 
-**It's that simple!** 🎊
+## 📖 Full Details
+
+See [`NEW_FEATURES_GUIDE.md`](NEW_FEATURES_GUIDE.md) for complete documentation!
+
+---
+
+**Reload extension → Test features → Enjoy! 🎉**

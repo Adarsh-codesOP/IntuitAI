@@ -1,9 +1,12 @@
 // Selection overlay for area screenshot
 (function() {
+  console.log('Selection overlay script loaded');
+  
   // Remove any existing overlay
   const existingOverlay = document.getElementById('quiz-helper-overlay');
   if (existingOverlay) {
     existingOverlay.remove();
+    console.log('Removed existing overlay');
   }
 
   let isSelecting = false;
@@ -12,6 +15,7 @@
   let overlay, selectionBox, instructions;
 
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    console.log('Selection overlay received message:', request);
     if (request.action === 'startSelection') {
       startAreaSelection(sendResponse);
       return true; // Keep the message channel open
@@ -19,6 +23,8 @@
   });
 
   function startAreaSelection(callback) {
+    console.log('Starting area selection...');
+    
     // Create overlay
     overlay = document.createElement('div');
     overlay.id = 'quiz-helper-overlay';
@@ -116,10 +122,13 @@
       const width = Math.abs(endX - startX);
       const height = Math.abs(endY - startY);
 
+      console.log('Selection completed:', { left, top, width, height });
+      
       cleanup();
 
       // Only proceed if selection has minimum size
       if (width > 20 && height > 20) {
+        console.log('Valid selection, sending coordinates...');
         callback({
           coordinates: {
             x: left,
@@ -129,12 +138,14 @@
           }
         });
       } else {
+        console.log('Selection too small, cancelling');
         callback({ coordinates: null });
       }
     }
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
+        console.log('Selection cancelled by user (ESC)');
         cleanup();
         callback({ coordinates: null });
       }

@@ -31,10 +31,12 @@
 
     <div class="input-section">
       <div class="tabs">
-        <button class="tab active" data-tab="text">Text Input</button>
-        <button class="tab" data-tab="image">Image Input</button>
-        <button class="tab" data-tab="screenshot">Screenshot</button>
-        <button class="tab" data-tab="history">History</button>
+        <button class="tab active" data-tab="text">📝 Text</button>
+        <button class="tab" data-tab="image">🖼️ Image</button>
+        <button class="tab" data-tab="paste">📋 Paste</button>
+        <button class="tab" data-tab="detect">🔍 Detect</button>
+        <button class="tab" data-tab="autosolve">🤖 Auto-Solve</button>
+        <button class="tab" data-tab="history">📚 History</button>
       </div>
 
       <!-- Text Input Tab -->
@@ -65,28 +67,77 @@
         <button id="analyzeImage" class="primary-btn" disabled>Get Answer</button>
       </div>
 
-      <!-- Screenshot Tab -->
-      <div id="screenshotTab" class="tab-content">
-        <div class="screenshot-section">
-          <p class="instruction-text">📷 Capture a specific area of the screen</p>
-          <button id="captureScreenshot" class="primary-btn">Select Area & Capture</button>
-          <p class="help-text">Click to select a rectangular area of your screen</p>
-          <div id="screenshotPreview" class="image-preview hidden" style="margin-top: 15px;">
-            <img id="screenshotImg" src="" alt="Screenshot">
-            <button id="removeScreenshot" class="remove-btn">✕</button>
+      <!-- Paste Image Tab -->
+      <div id="pasteTab" class="tab-content">
+        <div class="paste-section">
+          <p class="instruction-text">📋 Paste image from clipboard</p>
+          <div id="pasteArea" class="paste-area" contenteditable="true" placeholder="Click here and press Ctrl+V to paste image">
+            <div class="paste-placeholder">
+              🔽 Click here and press <strong>Ctrl+V</strong> to paste image
+            </div>
+          </div>
+          <div id="pastePreview" class="image-preview hidden">
+            <img id="pasteImg" src="" alt="Pasted Image">
+            <button id="removePaste" class="remove-btn">✕</button>
           </div>
         </div>
-        <button id="analyzeScreenshot" class="primary-btn" disabled style="margin-top: 15px;">Get Answer</button>
+        <button id="analyzePaste" class="primary-btn" disabled style="margin-top: 15px;">Get Answer</button>
+      </div>
+
+      <!-- Auto-Detect Images Tab -->
+      <div id="detectTab" class="tab-content">
+        <div class="detect-section">
+          <p class="instruction-text">🔍 Auto-detect images from current page</p>
+          <p class="help-text">Perfect for Google Forms with image questions</p>
+          <button id="detectImages" class="primary-btn">🔎 Find Images on Page</button>
+          <div id="detectedImages" class="detected-images hidden">
+            <h4 class="gallery-title">🖼️ Found Images</h4>
+            <div id="detectedList" class="detected-list">
+              <p class="empty-message">No images found</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Solve Tab -->
+      <div id="autosolveTab" class="tab-content">
+        <div class="autosolve-section">
+          <p class="instruction-text">🤖 Automatically solve all questions on page</p>
+          <p class="help-text" style="margin-bottom: 16px;">
+            Perfect for Google Forms - finds and answers all questions at once!
+          </p>
+          <button id="autoSolveBtn" class="primary-btn">
+            ⚡ Find & Answer All Questions
+          </button>
+          
+          <div id="autosolveProgress" class="autosolve-progress hidden">
+            <div class="progress-info">
+              <span id="progressText">Analyzing page...</span>
+              <span id="progressCount">0/0</span>
+            </div>
+            <div class="progress-bar">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+          </div>
+          
+          <div id="autosolveResults" class="autosolve-results hidden">
+            <div class="results-header">
+              <h3>🎯 Results</h3>
+              <button id="copyAllAnswers" class="secondary-btn">📋 Copy All</button>
+            </div>
+            <div id="answersList" class="answers-list"></div>
+          </div>
+        </div>
       </div>
 
       <!-- History Tab -->
       <div id="historyTab" class="tab-content">
         <div class="history-controls">
-          <h3>Saved Screenshots</h3>
-          <button id="clearHistory" class="secondary-btn">Clear All</button>
+          <h3>💾 Saved Screenshots</h3>
+          <button id="clearHistory" class="secondary-btn">🗑️ Clear All</button>
         </div>
         <div id="historyList" class="history-list">
-          <p class="empty-message">No screenshots saved yet</p>
+          <p class="empty-message">📂 No screenshots saved yet<br><span style="font-size: 12px; color: var(--text-muted);">Captured screenshots will appear here</span></p>
         </div>
       </div>
     </div>

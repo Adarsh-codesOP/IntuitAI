@@ -23,19 +23,35 @@ const apiKeyInput = document.getElementById('apiKey');
 const saveSettingsBtn = document.getElementById('saveSettings');
 const closeSettingsBtn = document.getElementById('closeSettings');
 
-// Screenshot elements
-const captureScreenshotBtn = document.getElementById('captureScreenshot');
-const screenshotPreview = document.getElementById('screenshotPreview');
-const screenshotImg = document.getElementById('screenshotImg');
-const removeScreenshotBtn = document.getElementById('removeScreenshot');
-const analyzeScreenshotBtn = document.getElementById('analyzeScreenshot');
+// Auto-Solve elements
+const autoSolveBtn = document.getElementById('autoSolveBtn');
+const autosolveProgress = document.getElementById('autosolveProgress');
+const progressText = document.getElementById('progressText');
+const progressCount = document.getElementById('progressCount');
+const progressFill = document.getElementById('progressFill');
+const autosolveResults = document.getElementById('autosolveResults');
+const answersList = document.getElementById('answersList');
+const copyAllAnswersBtn = document.getElementById('copyAllAnswers');
+
+// Paste image elements
+const pasteArea = document.getElementById('pasteArea');
+const pasteImg = document.getElementById('pasteImg');
+const pastePreview = document.getElementById('pastePreview');
+const removePasteBtn = document.getElementById('removePaste');
+const analyzePasteBtn = document.getElementById('analyzePaste');
+
+// Detect images elements
+const detectImagesBtn = document.getElementById('detectImages');
+const detectedImages = document.getElementById('detectedImages');
+const detectedList = document.getElementById('detectedList');
 
 // History elements
 const historyList = document.getElementById('historyList');
 const clearHistoryBtn = document.getElementById('clearHistory');
 
 let currentImage = null;
-let currentScreenshot = null;
+let currentPasteImage = null;
+let selectedDetectedImage = null;
 
 // Open in new window functionality
 if (openWindowBtn) {
@@ -191,76 +207,445 @@ copyAnswerBtn.addEventListener('click', () => {
   });
 });
 
-// Screenshot functionality with area selection
-captureScreenshotBtn.addEventListener('click', async () => {
-  try {
-    // Send message to background to initiate area selection
-    const response = await chrome.runtime.sendMessage({ action: 'captureArea' });
-    if (response.success) {
-      let finalImage = response.dataUrl;
+// Auto-Solve functionality - Find and answer all questions on page
+if (autoSolveBtn) {
+  autoSolveBtn.addEventListener('click', async () => {
+    try {
+      console.log('Auto-solve button clicked');
+      hideError();
       
-      // If we have crop coordinates, crop the image
-      if (response.crop && response.crop.width > 0 && response.crop.height > 0) {
-        finalImage = await cropImage(response.dataUrl, response.crop);
+      // Check for API key
+      const storage = await chrome.storage.local.get(['apiKey']);
+      if (!storage.apiKey) {
+        showError('Please configure your Gemini API key in settings first');
+        return;
       }
       
-      currentScreenshot = finalImage;
-      screenshotImg.src = currentScreenshot;
-      screenshotPreview.classList.remove('hidden');
-      analyzeScreenshotBtn.disabled = false;
+      // Get active tab
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tabs[0]) {
+        showError('No active tab found');
+        return;
+      }
       
-      // Save to history
-      saveToHistory(currentScreenshot);
-      showError('Screenshot captured!', 'success');
-      setTimeout(() => hideError(), 2000);
-    } else {
-      showError('Failed to capture screenshot: ' + (response.error || 'Unknown error'));
+      const tabId = tabs[0].id;
+      
+      // Show progress
+      autosolveProgress.classList.remove('hidden');
+      autosolveResults.classList.add('hidden');
+      progressText.textContent = 'Analyzing page...';
+      progressCount.textContent = '0/0';
+      progressFill.style.width = '0%';
+      
+      // Inject script to extract questions from page
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tabId },
+        func: () => {
+          const questions = [];
+          
+          // Try to find Google Forms questions
+          const formQuestions = document.querySelectorAll('[role="listitem"], .freebirdFormviewerComponentsQuestionBaseRoot');
+          
+          if (formQuestions.length > 0) {
+            // Google Forms detected
+            formQuestions.forEach((item, index) => {
+              const questionText = item.querySelector('[role="heading"], .freebirdFormviewerComponentsQuestionBaseTitle')?.textContent?.trim();
+              
+              if (questionText) {
+                // Check if there's an image
+                const img = item.querySelector('img');
+                const imageUrl = img?.src;
+                
+                questions.push({
+                  text: questionText,
+                  imageUrl: imageUrl || null,
+                  index: index + 1
+                });
+              }
+            });
+          } else {
+            // Generic question detection
+            // Look for common question patterns
+            const textElements = document.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, li, label');
+            const questionPatterns = /\?|what|how|why|when|where|who|which|solve|calculate|find|determine|choose|select/i;
+            
+            textElements.forEach((el, index) => {
+              const text = el.textContent.trim();
+              if (text.length > 10 && text.length < 500 && questionPatterns.test(text)) {
+                // Check for nearby image
+                const nearbyImg = el.querySelector('img') || el.parentElement?.querySelector('img');
+                
+                questions.push({
+                  text: text,
+                  imageUrl: nearbyImg?.src || null,
+                  index: questions.length + 1
+                });
+              }
+            });
+          }
+          
+          return questions;
+        }
+      });
+      
+      const questions = results[0].result;
+      console.log('Found questions:', questions.length);
+      
+      if (questions.length === 0) {
+        progressText.textContent = 'No questions found on this page';
+        showError('No questions detected. Make sure you\'re on a quiz/form page.');
+        setTimeout(() => {
+          autosolveProgress.classList.add('hidden');
+        }, 2000);
+        return;
+      }
+      
+      progressText.textContent = `Found ${questions.length} questions. Solving...`;
+      progressCount.textContent = `0/${questions.length}`;
+      
+      // Answer each question
+      const answers = [];
+      
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        progressCount.textContent = `${i + 1}/${questions.length}`;
+        progressFill.style.width = `${((i + 1) / questions.length) * 100}%`;
+        
+        try {
+          let answer;
+          
+          if (q.imageUrl) {
+            // Question has image - fetch and analyze
+            try {
+              const response = await fetch(q.imageUrl);
+              const blob = await response.blob();
+              const reader = new FileReader();
+              
+              const imageData = await new Promise((resolve) => {
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(blob);
+              });
+              
+              // Analyze with both text and image
+              answer = await analyzeQuestionSilent(q.text, imageData);
+            } catch (imgError) {
+              console.error('Image load error:', imgError);
+              // Fallback to text-only
+              answer = await analyzeQuestionSilent(q.text, null);
+            }
+          } else {
+            // Text-only question
+            answer = await analyzeQuestionSilent(q.text, null);
+          }
+          
+          answers.push({
+            question: q.text,
+            answer: answer,
+            index: q.index
+          });
+          
+        } catch (error) {
+          console.error(`Error answering question ${i + 1}:`, error);
+          answers.push({
+            question: q.text,
+            answer: 'Error: ' + error.message,
+            index: q.index
+          });
+        }
+      }
+      
+      // Display results
+      displayAutoSolveResults(answers);
+      autosolveProgress.classList.add('hidden');
+      autosolveResults.classList.remove('hidden');
+      
+      showError(`✅ Solved ${answers.length} questions!`, 'success');
+      setTimeout(() => hideError(), 3000);
+      
+    } catch (error) {
+      console.error('Auto-solve error:', error);
+      showError('Error: ' + error.message);
+      autosolveProgress.classList.add('hidden');
     }
-  } catch (error) {
-    showError('Error capturing screenshot: ' + error.message);
-  }
-});
-
-// Function to crop image based on coordinates
-async function cropImage(dataUrl, coords) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      
-      // Set canvas size to crop dimensions
-      canvas.width = coords.width;
-      canvas.height = coords.height;
-      
-      // Draw the cropped portion
-      ctx.drawImage(
-        img,
-        coords.x, coords.y, coords.width, coords.height,  // Source rectangle
-        0, 0, coords.width, coords.height                 // Destination rectangle
-      );
-      
-      // Convert to data URL
-      resolve(canvas.toDataURL('image/png'));
-    };
-    img.src = dataUrl;
   });
 }
 
-removeScreenshotBtn.addEventListener('click', () => {
-  currentScreenshot = null;
-  screenshotImg.src = '';
-  screenshotPreview.classList.add('hidden');
-  analyzeScreenshotBtn.disabled = true;
-});
-
-analyzeScreenshotBtn.addEventListener('click', async () => {
-  if (!currentScreenshot) {
-    showError('Please capture a screenshot first');
-    return;
+// Helper function to analyze question without showing UI
+async function analyzeQuestionSilent(text = null, image = null) {
+  const storage = await chrome.storage.local.get(['apiKey']);
+  if (!storage.apiKey) {
+    throw new Error('API key not configured');
   }
-  await analyzeQuestion(null, currentScreenshot);
-});
+  
+  let requestBody;
+  
+  if (image) {
+    const base64Data = image.split(',')[1];
+    const mimeMatch = image.match(/^data:(image\/[a-z]+);base64,/);
+    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    
+    requestBody = {
+      contents: [{
+        parts: [
+          { text: text ? `Answer this question: ${text}\n\nProvide ONLY the direct answer, no explanations.` : 'Answer this question from the image. Provide ONLY the direct answer, no explanations.' },
+          {
+            inline_data: {
+              mime_type: mimeType,
+              data: base64Data
+            }
+          }
+        ]
+      }]
+    };
+  } else {
+    requestBody = {
+      contents: [{
+        parts: [{
+          text: `Answer this question: ${text}\n\nProvide ONLY the direct answer, no explanations or additional text.`
+        }]
+      }]
+    };
+  }
+  
+  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${storage.apiKey}`;
+  
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(requestBody)
+  });
+  
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error?.message || 'API request failed');
+  }
+  
+  const data = await response.json();
+  
+  if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+    throw new Error('No response generated');
+  }
+  
+  return data.candidates[0].content.parts[0].text.trim();
+}
+
+// Display auto-solve results
+function displayAutoSolveResults(answers) {
+  answersList.innerHTML = '';
+  
+  answers.forEach((item) => {
+    const answerItem = document.createElement('div');
+    answerItem.className = 'answer-item';
+    answerItem.innerHTML = `
+      <div class="answer-item-header">
+        <span class="answer-item-number">Q${item.index}</span>
+        <button class="answer-item-copy" data-answer="${item.answer.replace(/"/g, '&quot;')}">Copy</button>
+      </div>
+      <div class="answer-question">${item.question}</div>
+      <div class="answer-text">${item.answer}</div>
+    `;
+    
+    // Copy individual answer
+    answerItem.querySelector('.answer-item-copy').addEventListener('click', (e) => {
+      const answer = e.target.dataset.answer;
+      navigator.clipboard.writeText(answer).then(() => {
+        const originalText = e.target.textContent;
+        e.target.textContent = '✓ Copied';
+        setTimeout(() => {
+          e.target.textContent = originalText;
+        }, 1500);
+      });
+    });
+    
+    answersList.appendChild(answerItem);
+  });
+}
+
+// Copy all answers
+if (copyAllAnswersBtn) {
+  copyAllAnswersBtn.addEventListener('click', () => {
+    const allAnswers = [];
+    document.querySelectorAll('.answer-item').forEach((item, index) => {
+      const question = item.querySelector('.answer-question').textContent;
+      const answer = item.querySelector('.answer-text').textContent;
+      allAnswers.push(`Q${index + 1}: ${question}\nAnswer: ${answer}\n`);
+    });
+    
+    navigator.clipboard.writeText(allAnswers.join('\n')).then(() => {
+      const originalText = copyAllAnswersBtn.textContent;
+      copyAllAnswersBtn.textContent = '✓ Copied All';
+      setTimeout(() => {
+        copyAllAnswersBtn.textContent = originalText;
+      }, 2000);
+    });
+  });
+}
+
+// Paste image functionality
+if (pasteArea) {
+  // Focus handler
+  pasteArea.addEventListener('focus', () => {
+    const placeholder = pasteArea.querySelector('.paste-placeholder');
+    if (placeholder) placeholder.style.display = 'none';
+  });
+  
+  pasteArea.addEventListener('blur', () => {
+    const placeholder = pasteArea.querySelector('.paste-placeholder');
+    if (placeholder && !currentPasteImage) placeholder.style.display = 'block';
+  });
+  
+  // Paste handler
+  pasteArea.addEventListener('paste', async (e) => {
+    e.preventDefault();
+    console.log('Paste event detected');
+    
+    const items = e.clipboardData.items;
+    console.log('Clipboard items:', items.length);
+    
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      console.log('Item type:', item.type);
+      
+      if (item.type.indexOf('image') !== -1) {
+        const blob = item.getAsFile();
+        const reader = new FileReader();
+        
+        reader.onload = (event) => {
+          currentPasteImage = event.target.result;
+          pasteImg.src = currentPasteImage;
+          pastePreview.classList.remove('hidden');
+          pasteArea.style.display = 'none';
+          analyzePasteBtn.disabled = false;
+          showError('✅ Image pasted successfully!', 'success');
+          setTimeout(() => hideError(), 2000);
+        };
+        
+        reader.readAsDataURL(blob);
+        break;
+      }
+    }
+  });
+}
+
+if (removePasteBtn) {
+  removePasteBtn.addEventListener('click', () => {
+    currentPasteImage = null;
+    pasteImg.src = '';
+    pastePreview.classList.add('hidden');
+    pasteArea.style.display = 'block';
+    analyzePasteBtn.disabled = true;
+    const placeholder = pasteArea.querySelector('.paste-placeholder');
+    if (placeholder) placeholder.style.display = 'block';
+  });
+}
+
+if (analyzePasteBtn) {
+  analyzePasteBtn.addEventListener('click', async () => {
+    if (!currentPasteImage) {
+      showError('Please paste an image first');
+      return;
+    }
+    await analyzeQuestion(null, currentPasteImage);
+  });
+}
+
+// Auto-detect images functionality
+if (detectImagesBtn) {
+  detectImagesBtn.addEventListener('click', async () => {
+    try {
+      console.log('Detecting images on page...');
+      hideError();
+      
+      // Get active tab
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tabs[0]) {
+        showError('No active tab found');
+        return;
+      }
+      
+      const tabId = tabs[0].id;
+      
+      // Inject script to find images
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tabId },
+        func: () => {
+          const images = [];
+          const imgElements = document.querySelectorAll('img');
+          
+          imgElements.forEach((img, index) => {
+            // Filter out tiny images (icons, etc)
+            if (img.naturalWidth > 50 && img.naturalHeight > 50) {
+              images.push({
+                src: img.src,
+                alt: img.alt || `Image ${index + 1}`,
+                width: img.naturalWidth,
+                height: img.naturalHeight
+              });
+            }
+          });
+          
+          return images;
+        }
+      });
+      
+      const images = results[0].result;
+      console.log('Found images:', images.length);
+      
+      if (images.length === 0) {
+        detectedList.innerHTML = '<p class="empty-message">No images found on this page</p>';
+        detectedImages.classList.remove('hidden');
+        return;
+      }
+      
+      // Display detected images
+      detectedList.innerHTML = '';
+      images.forEach((img, index) => {
+        const card = document.createElement('div');
+        card.className = 'detected-card';
+        card.innerHTML = `
+          <img src="${img.src}" alt="${img.alt}" crossorigin="anonymous">
+          <div class="detected-card-actions">
+            <button class="detected-card-btn" data-index="${index}" title="Analyze">⚡</button>
+          </div>
+          <div class="detected-card-info">${img.width} × ${img.height}</div>
+        `;
+        
+        // Click to analyze
+        card.querySelector('.detected-card-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          
+          // Convert image to base64
+          try {
+            const response = await fetch(img.src);
+            const blob = await response.blob();
+            const reader = new FileReader();
+            
+            reader.onload = async (event) => {
+              await analyzeQuestion(null, event.target.result);
+            };
+            
+            reader.readAsDataURL(blob);
+          } catch (error) {
+            console.error('Error loading image:', error);
+            showError('Could not load image. It may be from a different domain.');
+          }
+        });
+        
+        detectedList.appendChild(card);
+      });
+      
+      detectedImages.classList.remove('hidden');
+      showError(`✅ Found ${images.length} images!`, 'success');
+      setTimeout(() => hideError(), 2000);
+      
+    } catch (error) {
+      console.error('Error detecting images:', error);
+      showError('Error detecting images: ' + error.message);
+    }
+  });
+}
 
 // History functionality
 clearHistoryBtn.addEventListener('click', async () => {
@@ -285,6 +670,7 @@ function saveToHistory(dataUrl) {
     const trimmedHistory = history.slice(0, 20);
     chrome.storage.local.set({ screenshotHistory: trimmedHistory }, () => {
       loadHistory();
+      loadScreenshots();
     });
   });
 }
@@ -470,13 +856,17 @@ function showError(message, type = 'error') {
   errorMessage.classList.remove('hidden');
   
   if (type === 'success') {
-    errorMessage.style.background = '#d4edda';
-    errorMessage.style.borderColor = '#28a745';
-    errorMessage.style.color = '#155724';
+    errorMessage.style.background = 'rgba(16, 185, 129, 0.1)';
+    errorMessage.style.borderColor = 'var(--success)';
+    errorMessage.style.color = 'var(--text-primary)';
+  } else if (type === 'warning') {
+    errorMessage.style.background = 'rgba(245, 158, 11, 0.1)';
+    errorMessage.style.borderColor = 'var(--warning)';
+    errorMessage.style.color = 'var(--text-primary)';
   } else {
-    errorMessage.style.background = '#fff3cd';
-    errorMessage.style.borderColor = '#ffc107';
-    errorMessage.style.color = '#856404';
+    errorMessage.style.background = 'rgba(239, 68, 68, 0.1)';
+    errorMessage.style.borderColor = 'var(--error)';
+    errorMessage.style.color = 'var(--text-primary)';
   }
 }
 
